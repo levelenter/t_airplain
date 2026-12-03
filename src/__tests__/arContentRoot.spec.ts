@@ -12,7 +12,7 @@ import { defaultTransform } from '../utils/contentTransform'
 describe('ArContent root element', () => {
   const mountWith = (provide: Record<symbol, unknown>) =>
     mount(ArContent, {
-      props: { markerName: 'number_01', active: true, transform: defaultTransform(1), label: '' },
+      props: { markerName: 'number_01', active: true, transform: defaultTransform('1'), label: '' },
       slots: { default: () => h('a-entity', { class: 'model-stub' }) },
       global: { provide },
     })

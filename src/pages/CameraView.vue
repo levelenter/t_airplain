@@ -12,12 +12,13 @@ import { useContentTransformStore } from '@/stores/contentTransform'
 import { registerAutoSpin } from '@/utils/aframeAutoSpin'
 import { registerGltfAnimation } from '@/utils/aframeGltfAnimation'
 import { registerAdditiveGlow } from '@/utils/aframeAdditiveGlow'
+import { registerRotorEffect } from '@/utils/aframeRotorEffect'
 import { AR_EFFECTS_ONLY_KEY } from '@/utils/arPreview'
 import { localize8thWallUi } from '@/utils/localize8thWallUi'
 import { AR_MARKERS } from '@/utils/markers'
 import { playFoundSound, playTapSound } from '@/utils/sound'
 import { configureImageTargets, stopXR8 } from '@/utils/xr8'
-import { CONTENT_COMPONENTS } from './contentComponents'
+import { CONTENT_COMPONENTS, isEffectOnlyContent } from './contentComponents'
 
 const HINT_TEXT = '番号マーカーを探してかざしてください'
 
@@ -84,6 +85,7 @@ onMounted(async () => {
   registerAutoSpin()
   registerGltfAnimation()
   registerAdditiveGlow()
+  registerRotorEffect()
   ready.value = true
 
   // a-scene は v-if でこの後に挿入されるため、イベントは次フレームで購読する
@@ -180,8 +182,10 @@ function handleTap() {
 
     <!-- HTML オーバーレイ（HUD）: A-Frame のテキストは日本語グリフ非対応のため、日本語表示はここで行う -->
     <ArHudHeader
+      :active-label="arStore.activeMarker?.label ?? null"
       :active-title="arStore.activeMarker?.title ?? null"
       :effects-only="arStore.effectsOnly"
+      :show-effects-toggle="!isEffectOnlyContent(arStore.activeMarker?.contentId)"
       @toggle-effects-only="arStore.toggleEffectsOnly()"
       :hint-text="HINT_TEXT"
       :is-debug="isDebug"

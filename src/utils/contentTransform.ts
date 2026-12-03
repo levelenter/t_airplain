@@ -8,8 +8,13 @@
 
 import savedTransforms from '@/config/content-transforms.json'
 
-/** 調整対象のコンテンツ番号（markers.ts の contentId に対応） */
-export type ContentId = 1 | 2 | 3 | 4 | 5 | 6 | 7
+/**
+ * 調整対象のコンテンツ ID（markers.ts の contentId に対応）。
+ *
+ * 5・6 は寄って体験する 2 か所ずつに分けたため '5a' '5b' '6a' '6b'。
+ * 文字列に統一している（JSON のキーも文字列で、`String(id)` がそのままキーになる）。
+ */
+export type ContentId = '1' | '2' | '3' | '4' | '5a' | '5b' | '6a' | '6b' | '7'
 
 export type Vec3 = [number, number, number]
 
@@ -26,17 +31,21 @@ export interface ContentTransform {
 
 export type ContentTransformMap = Record<ContentId, ContentTransform>
 
-export const CONTENT_IDS: readonly ContentId[] = [1, 2, 3, 4, 5, 6, 7]
+export const CONTENT_IDS: readonly ContentId[] = ['1', '2', '3', '4', '5a', '5b', '6a', '6b', '7']
 
 /** JSON が無い・壊れている場合に使う既定値（コード上の初期配置） */
 const DEFAULTS: ContentTransformMap = {
-  1: { position: [0, 0.15, 0], rotation: [0, 0, 0], scale: 0.3, autoRotate: false },
-  2: { position: [0, 0.1, 0], rotation: [0, 0, 0], scale: 0.18, autoRotate: false },
-  3: { position: [0, 0.1, 0], rotation: [0, 0, 0], scale: 0.07, autoRotate: true },
-  4: { position: [0, 0.15, 0], rotation: [0, 0, 0], scale: 0.03, autoRotate: true },
-  5: { position: [0, 0.15, 0], rotation: [0, 0, 0], scale: 0.2, autoRotate: false },
-  6: { position: [0, 0.15, 0], rotation: [0, 0, 0], scale: 0.18, autoRotate: false },
-  7: { position: [0, 0, 0], rotation: [0, 0, 0], scale: 0.25, autoRotate: false },
+  '1': { position: [0, 0.15, 0], rotation: [0, 0, 0], scale: 0.3, autoRotate: false },
+  '2': { position: [0, 0.1, 0], rotation: [0, 0, 0], scale: 0.18, autoRotate: false },
+  '3': { position: [0, 0.1, 0], rotation: [0, 0, 0], scale: 0.07, autoRotate: true },
+  '4': { position: [0, 0.15, 0], rotation: [0, 0, 0], scale: 0.03, autoRotate: true },
+  // 5A〜6B は実機のローターに寄って見る前提。マーカーはローター近くのスタンドに立つので、
+  // エフェクトはマーカーの上方に出す。位置・向き・倍率は現地で調整パネル（?debug=true）から合わせる。
+  '5a': { position: [0, 0.3, 0], rotation: [0, 0, 0], scale: 0.25, autoRotate: false },
+  '5b': { position: [0, 0.3, 0], rotation: [0, 0, 0], scale: 0.25, autoRotate: false },
+  '6a': { position: [0, 0.3, 0], rotation: [0, 0, 0], scale: 0.25, autoRotate: false },
+  '6b': { position: [0, 0.3, 0], rotation: [0, 0, 0], scale: 0.25, autoRotate: false },
+  '7': { position: [0, 0, 0], rotation: [0, 0, 0], scale: 0.25, autoRotate: false },
 }
 
 function round(value: number, digits: number): number {
@@ -85,15 +94,12 @@ function normalize(raw: unknown, fallback: ContentTransform): ContentTransform {
 export function loadTransforms(): ContentTransformMap {
   const saved = savedTransforms as Record<string, unknown>
 
-  return {
-    1: normalize(saved['1'], DEFAULTS[1]),
-    2: normalize(saved['2'], DEFAULTS[2]),
-    3: normalize(saved['3'], DEFAULTS[3]),
-    4: normalize(saved['4'], DEFAULTS[4]),
-    5: normalize(saved['5'], DEFAULTS[5]),
-    6: normalize(saved['6'], DEFAULTS[6]),
-    7: normalize(saved['7'], DEFAULTS[7]),
+  // CONTENT_IDS から組み立てるので、ID を足してもここは触らなくてよい
+  const out = {} as ContentTransformMap
+  for (const id of CONTENT_IDS) {
+    out[id] = normalize(saved[id], DEFAULTS[id])
   }
+  return out
 }
 
 /** A-Frame の position / rotation 属性用の文字列 */

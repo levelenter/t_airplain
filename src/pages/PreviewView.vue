@@ -10,13 +10,14 @@
  * 座標系は 8th Wall の画像ターゲットに合わせている:
  *   原点 = 画像中心、X = 画像の横方向、Y = 画像の上方向、+Z = 画像の正面（見る側）。
  */
-import { computed, onMounted, provide, ref, toRef, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, provide, ref, toRef, useTemplateRef, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import TransformPanel from '@/components/TransformPanel.vue'
 import { useArStore } from '@/stores/ar'
 import { useContentTransformStore } from '@/stores/contentTransform'
 import { registerAdditiveGlow } from '@/utils/aframeAdditiveGlow'
 import { registerAutoSpin } from '@/utils/aframeAutoSpin'
+import { registerRotorEffect } from '@/utils/aframeRotorEffect'
 import { registerGltfAnimation } from '@/utils/aframeGltfAnimation'
 import { registerOrbitCamera } from '@/utils/aframeOrbitCamera'
 import {
@@ -27,7 +28,8 @@ import {
   markerPlaneSize,
 } from '@/utils/arPreview'
 import { MARKERS } from '@/utils/markers'
-import { CONTENT_COMPONENTS } from './contentComponents'
+import ArContentExplanations from '@/components/ArContentExplanations.vue'
+import { CONTENT_COMPONENTS, isEffectOnlyContent } from './contentComponents'
 
 provide(AR_PREVIEW_KEY, true)
 
@@ -68,10 +70,29 @@ async function loadMeta(name: string) {
 
 watch(selectedName, loadMeta, { immediate: true })
 
+/**
+ * このプレビューの HUD は実機（ArHudHeader）より背が高く折り返すため、実機用に置いた HTML オーバーレイ
+ * （H-19 のインジケーター等）が重ならないよう、HUD の下端を CSS 変数 --ar-hud-bottom で渡す。
+ */
+const hudRef = useTemplateRef<HTMLElement>('hud')
+const hudBottom = ref(60)
+let hudObserver: ResizeObserver | null = null
+
+onMounted(() => {
+  if (hudRef.value && typeof ResizeObserver !== 'undefined') {
+    hudObserver = new ResizeObserver(() => {
+      hudBottom.value = Math.ceil((hudRef.value?.getBoundingClientRect().bottom ?? 52) + 8)
+    })
+    hudObserver.observe(hudRef.value)
+  }
+})
+onBeforeUnmount(() => hudObserver?.disconnect())
+
 onMounted(() => {
   registerAutoSpin()
   registerGltfAnimation()
   registerAdditiveGlow()
+  registerRotorEffect()
   registerOrbitCamera()
   ready.value = true
 })
@@ -82,7 +103,7 @@ function goBack() {
 </script>
 
 <template>
-  <div class="preview">
+  <div class="preview" :style="{ '--ar-hud-bottom': `${hudBottom}px` }">
     <a-scene
       v-if="ready"
       embedded
@@ -127,14 +148,14 @@ function goBack() {
 
     <div v-else class="preview__loading">プレビューを準備しています…</div>
 
-    <header class="preview__hud">
+    <header ref="hud" class="preview__hud">
       <button class="preview__back" type="button" @click="goBack">← メニュー</button>
 
       <label class="preview__field">
         <span>マーカー</span>
         <select v-model="selectedName">
           <option v-for="marker in MARKERS" :key="marker.name" :value="marker.name">
-            {{ marker.contentId }}. {{ marker.title }}{{ marker.previewOnly ? '（プレビューのみ）' : '' }}
+            {{ marker.label }}. {{ marker.title }}{{ marker.previewOnly ? '（プレビューのみ）' : '' }}
           </option>
         </select>
       </label>
@@ -144,7 +165,7 @@ function goBack() {
         マーカー画像
       </label>
 
-      <label class="preview__check">
+      <label v-if="!isEffectOnlyContent(selectedMarker.contentId)" class="preview__check">
         <input
           type="checkbox"
           :checked="arStore.effectsOnly"
@@ -156,6 +177,14 @@ function goBack() {
       <button class="preview__button" type="button" @click="cameraKey++">視点リセット</button>
       <button v-if="!panelOpen" class="preview__button" type="button" @click="panelOpen = true">調整</button>
     </header>
+
+    <!-- 実機と同じ HTML の解説・インジケーター（調整パネルを開いている間は隠れる。パネルを閉じると見える） -->
+    <ArContentExplanations
+      :content-id="selectedMarker.contentId"
+      :visible="true"
+      :activated="true"
+      :hidden="panelOpen"
+    />
 
     <p class="preview__help">ドラッグで回転 / ホイールで拡大縮小</p>
 
@@ -267,7 +296,7 @@ function goBack() {
   position: fixed;
   z-index: 10;
   bottom: 12px;
-  left: 12px;
+  right: 12px;
   margin: 0;
   font-size: 0.75rem;
   color: rgb(255 255 255 / 65%);

@@ -8,9 +8,9 @@ import { useArStore } from '../stores/ar'
 import { useContentTransformStore } from '../stores/contentTransform'
 
 it('keeps Marker7 out of the AR marker set but available to the developer preview', () => {
-  expect(MARKERS.find((marker) => marker.contentId === 7)?.previewOnly).toBe(true)
+  expect(MARKERS.find((marker) => marker.contentId === '7')?.previewOnly).toBe(true)
   expect(AR_MARKERS.map((marker) => marker.name)).not.toContain('preview_07')
-  expect(AR_MARKERS.map((marker) => marker.contentId)).toEqual([1, 2, 3, 4, 5, 6])
+  expect(AR_MARKERS.map((marker) => marker.contentId)).toEqual(['1', '2', '3', '4', '5a', '5b', '6a', '6b'])
 })
 
 it('registers the independent wind study and adjustable placement', () => {
@@ -18,14 +18,14 @@ it('registers the independent wind study and adjustable placement', () => {
   expect(MARKERS.map((marker) => marker.contentId)).toEqual([...CONTENT_IDS])
   const ar = useArStore()
   ar.onImageFound('preview_07')
-  expect(ar.pendingMarker?.contentId).toBe(7)
+  expect(ar.pendingMarker?.contentId).toBe('7')
   ar.activate('preview_07')
   expect(ar.pendingMarker).toBeNull()
-  expect(ar.isActivated('number_06')).toBe(false)
+  expect(ar.isActivated('number_06a')).toBe(false)
   const transforms = useContentTransformStore()
-  transforms.update(7, { scale: 0.3 })
+  transforms.update('7', { scale: 0.3 })
   expect(JSON.parse(transforms.json)['7'].scale).toBe(0.3)
-  expect(loadTransforms()[7].autoRotate).toBe(false)
+  expect(loadTransforms()['7'].autoRotate).toBe(false)
 })
 
 it('ships a self-contained translucent wind asset with a four-second animation', () => {

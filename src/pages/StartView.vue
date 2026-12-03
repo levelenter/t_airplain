@@ -78,9 +78,11 @@ function openPreview() {
       <div class="start__rest">
       <section class="start__markers">
         <h2>体験できるコンテンツ</h2>
-        <ol>
-          <li v-for="marker in AR_MARKERS" :key="marker.name">{{ marker.title }}</li>
-        </ol>
+        <ul>
+          <li v-for="marker in AR_MARKERS" :key="marker.name">
+            <span class="start__marker-number">{{ marker.label }}</span>{{ marker.title }}
+          </li>
+        </ul>
       </section>
 
       <p class="start__note">※ カメラの使用許可が必要です</p>
@@ -179,11 +181,25 @@ function openPreview() {
   font-size: 0.95rem;
 }
 
-.start__markers ol {
+.start__markers ul {
   margin: 0;
-  padding-left: 1.4em;
+  padding: 0;
+  list-style: none;
   font-size: 0.9rem;
   line-height: 1.9;
+}
+
+.start__marker-number {
+  display: inline-block;
+  min-width: 2.2em;
+  margin-right: 8px;
+  padding: 0 6px;
+  color: #0b1e3f;
+  font-size: 0.8em;
+  font-weight: bold;
+  text-align: center;
+  background: #ffd54f;
+  border-radius: 999px;
 }
 
 .start__note {
@@ -313,7 +329,7 @@ function openPreview() {
     padding: 8px 12px;
   }
 
-  .start__markers ol {
+  .start__markers ul {
     columns: 2;
     font-size: 0.8rem;
     line-height: 1.6;

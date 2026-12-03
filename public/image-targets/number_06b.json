@@ -1,0 +1,23 @@
+{
+  "imagePath": "image-targets/number_06b_luminance.png",
+  "metadata": null,
+  "name": "number_06b",
+  "type": "PLANAR",
+  "properties": {
+    "left": 0,
+    "top": 0,
+    "width": 1200,
+    "height": 1600,
+    "isRotated": false,
+    "originalWidth": 1200,
+    "originalHeight": 1600
+  },
+  "resources": {
+    "originalImage": "number_06b_original.png",
+    "croppedImage": "number_06b_cropped.png",
+    "thumbnailImage": "number_06b_thumbnail.png",
+    "luminanceImage": "number_06b_luminance.png"
+  },
+  "created": 1796255836700,
+  "updated": 1796255836700
+}

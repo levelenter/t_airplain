@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
- * 8th Wall の Image Target 用に、数字マーカー画像 6 枚（01〜06）を生成するスクリプト。
- * 出力: public/marker/ar_image_number/01.png 〜 06.png（1200x1600 の 3:4 縦、RGB、白背景）
+ * 8th Wall の Image Target 用に、数字マーカー画像 8 枚（01〜04, 05a, 05b, 06a, 06b）を生成するスクリプト。
+ * 出力: public/marker/ar_image_number/<名前>.png（1200x1600 の 3:4 縦、RGB、白背景）
+ * 印字は 01〜04 が「01」〜「04」、05a/05b/06a/06b が「5A」「5B」「6A」「6B」。
  *
  * デザイン:
  *  - 3:4 縦なので 8th Wall CLI の既定クロップ（3:4 中央領域）で黒枠が切れない。
@@ -24,8 +25,18 @@ import { dirname, join } from 'node:path'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const OUT_DIR = join(__dirname, '..', 'public', 'marker', 'ar_image_number')
-const NAMES = ['01', '02', '03', '04', '05', '06']
-const SEEDS = [0x1a2b3c, 0x9e3779, 0x51ed27, 0xc0ffee, 0x7f4a7c, 0xbadf00]
+// ファイル名 / 印字 / seed。01〜04 の seed は変えないこと（再生成しても画像がバイト単位で同じになる）。
+// 旧 05・06（seed 0x7f4a7c / 0xbadf00）は V-44 / H-19 を 2 か所ずつに分けたため廃止し、5A 以降は新しい seed を使う。
+const MARKERS = [
+  { file: '01', label: '01', seed: 0x1a2b3c },
+  { file: '02', label: '02', seed: 0x9e3779 },
+  { file: '03', label: '03', seed: 0x51ed27 },
+  { file: '04', label: '04', seed: 0xc0ffee },
+  { file: '05a', label: '5A', seed: 0x5a17c3 },
+  { file: '05b', label: '5B', seed: 0x5b29d1 },
+  { file: '06a', label: '6A', seed: 0x6a3e47 },
+  { file: '06b', label: '6B', seed: 0x6b4f95 },
+]
 
 // ブラウザ内で実行される描画関数
 function draw({ label, seed }) {
@@ -153,11 +164,11 @@ mkdirSync(OUT_DIR, { recursive: true })
 const browser = await chromium.launch()
 try {
   const page = await browser.newPage()
-  for (let i = 0; i < NAMES.length; i++) {
-    const url = await page.evaluate(draw, { label: NAMES[i], seed: SEEDS[i] })
+  for (const { file, label, seed } of MARKERS) {
+    const url = await page.evaluate(draw, { label, seed })
     const buf = Buffer.from(url.split(',')[1], 'base64')
-    writeFileSync(join(OUT_DIR, `${NAMES[i]}.png`), buf)
-    console.log(`wrote ${NAMES[i]}.png`)
+    writeFileSync(join(OUT_DIR, `${file}.png`), buf)
+    console.log(`wrote ${file}.png`)
   }
 } finally {
   await browser.close()

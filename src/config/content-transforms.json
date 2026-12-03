@@ -23,16 +23,28 @@
     "scale": 0.03,
     "autoRotate": true
   },
-  "5": {
-    "position": [0, 0.15, 0],
+  "5a": {
+    "position": [0, 0.3, 0],
     "rotation": [0, 0, 0],
-    "scale": 0.2,
+    "scale": 0.25,
     "autoRotate": false
   },
-  "6": {
-    "position": [0, 0.15, 0],
+  "5b": {
+    "position": [0, 0.3, 0],
     "rotation": [0, 0, 0],
-    "scale": 0.18,
+    "scale": 0.25,
+    "autoRotate": false
+  },
+  "6a": {
+    "position": [0, 0.3, 0],
+    "rotation": [0, 0, 0],
+    "scale": 0.25,
+    "autoRotate": false
+  },
+  "6b": {
+    "position": [0, 0.3, 0],
+    "rotation": [0, 0, 0],
+    "scale": 0.25,
     "autoRotate": false
   },
   "7": {

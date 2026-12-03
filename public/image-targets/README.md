@@ -18,12 +18,14 @@ npx @8thwall/image-target-cli@latest
 
 GUI で作成したい場合は 8th Wall Desktop アプリ（https://8thwall.org/downloads）でも生成できます。
 
-## 現在のファイル：画像ARマーカー（number_01〜number_06）
+## 現在のファイル：画像ARマーカー（number_01〜04、number_05a・05b・06a・06b）
 
 カメラ画面（`/camera`、定義は `src/utils/markers.ts`）で使う、番号入りの 3:4 縦マーカーです。
+V-44 / H-19 は寄って体験する 2 か所ずつに分けたため、旧 `number_05` / `number_06` は廃止し、
+`number_05a`・`number_05b`・`number_06a`・`number_06b`（画像に印字した文字は「5A」「5B」「6A」「6B」）に置き換えました。
 以前あった写真マーカー（`marker_1`〜`marker_7`）と AR.js の pattern マーカーは廃止しました。
 
-- 生成元: `public/marker/ar_image_number/0N.png`（1200x1600。`node scripts/generate-image-number-markers.mjs` で生成）
-- 変換: `bash scripts/generate-image-number-targets.sh`（CLI を非対話で実行し `number_0N.json` ほか一式を出力）
+- 生成元: `public/marker/ar_image_number/<名前>.png`（`01`〜`04`・`05a`・`05b`・`06a`・`06b`。1200x1600。`node scripts/generate-image-number-markers.mjs` で生成）
+- 変換: `bash scripts/generate-image-number-targets.sh`（CLI を非対話で実行し `number_<名前>.json` ほか一式を出力）
 - 元画像を作り直した場合は、上記 2 つを順に再実行してください。
 

@@ -3,6 +3,8 @@
  * 画面上部の HUD ヘッダー（戻るボタン＋現在のマーカー名＋調整パネル開閉ボタン）。
  */
 withDefaults(defineProps<{
+  /** 認識中マーカーの番号ラベル（'1'〜'4','5A' など）。タイトルの前にバッジで出す */
+  activeLabel?: string | null
   /** 認識中マーカーの日本語タイトル。null ならヒントテキストを出す */
   activeTitle: string | null
   /** マーカー未認識時に出すヒントテキスト */
@@ -15,7 +17,7 @@ withDefaults(defineProps<{
   effectsOnly: boolean
   /** 「エフェクトのみ」トグルを描画するか（エフェクトの無いコンテンツでは false） */
   showEffectsToggle?: boolean
-}>(), { showEffectsToggle: true })
+}>(), { showEffectsToggle: true, activeLabel: null })
 
 defineEmits<{ back: []; 'open-panel': []; 'toggle-effects-only': [] }>()
 </script>
@@ -23,7 +25,9 @@ defineEmits<{ back: []; 'open-panel': []; 'toggle-effects-only': [] }>()
 <template>
   <header class="ar-hud">
     <button class="ar-hud__back" type="button" @click="$emit('back')">← メニュー</button>
-    <p v-if="activeTitle" class="ar-hud__label">{{ activeTitle }}</p>
+    <p v-if="activeTitle" class="ar-hud__label">
+      <span v-if="activeLabel" class="ar-hud__number">{{ activeLabel }}</span>{{ activeTitle }}
+    </p>
     <p v-else class="ar-hud__label ar-hud__label--hint">{{ hintText }}</p>
 
     <!-- エフェクトのみ表示のトグル（debug 不要で常時表示） -->
@@ -81,6 +85,18 @@ defineEmits<{ back: []; 'open-panel': []; 'toggle-effects-only': [] }>()
   font-weight: bold;
   color: #0b1e3f;
   background: rgb(255 213 79 / 92%);
+  border-radius: 999px;
+}
+
+.ar-hud__number {
+  display: inline-block;
+  min-width: 1.6em;
+  margin-right: 8px;
+  padding: 0 6px;
+  color: #ffd54f;
+  font-size: 0.85em;
+  text-align: center;
+  background: #0b1e3f;
   border-radius: 999px;
 }
 

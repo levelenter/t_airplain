@@ -32,8 +32,8 @@ src/
     Contents2.vue /public/3dmodels/model2_t6g_wing_ar.glb（T-6G 主翼のひみつ：翼断面・気流・揚力・上反角）
     Contents3.vue /public/3dmodels/model3_jet.glb（ジェットエンジン）
     Contents4.vue /public/3dmodels/model4_C1_set.glb（C-1輸送機）
-    Contents5.vue /public/3dmodels/model5_v44_airflow.glb（V-44 バートル・逆回転ローターと渦）
-    Contents6.vue /public/3dmodels/model6_h19_antitorque.glb（H-19 シコルスキー・反トルク）
+    Contents5A.vue / Contents5B.vue  V-44 バートル 前部／後部ローターの矢印エフェクト（rotor-effect）
+    Contents6A.vue / Contents6B.vue  H-19 シコルスキー メインローター／テールローターの矢印エフェクト（rotor-effect）
   router/
   stores/
   utils/
@@ -62,7 +62,7 @@ npm run dev          # http://localhost:5173
 ```
 
 - 動作確認: メニュー →「スタート」→ カメラ許可 → `public/marker/ar_image_number/` のマーカー画像
-  （`01.png` 〜 `06.png`）を別画面に表示（または印刷）してかざすと、
+  （`01.png`〜`04.png`・`05a.png`・`05b.png`・`06a.png`・`06b.png`）を別画面に表示（または印刷）してかざすと、
   マーカーを認識 → タップを促す表示 → タップでコンテンツが現れる
 - dev サーバーは全インターフェース（`0.0.0.0:5173`）で待受するため（`vite.config.ts` の `server.host`）、
   同じ LAN や VPN（WireGuard / Tailscale）の端末からは `http://<この Mac の IP>:5173/ar/preview` で開ける
@@ -88,7 +88,7 @@ AR から外したマーカー（`markers.ts` で `previewOnly: true`、現在�
    `content-transforms.json` がダウンロードされるので、`src/config/` に置けば反映される
 
 仕組み: 8th Wall（XR8）は起動せず、A-Frame（8frame）だけでシーンを描画します。
-実機と同じ `Contents1〜7.vue` と同じ配置値を使い、マーカー画像（`public/image-targets/*_cropped.*`）を
+実機と同じ `Contents1〜7（5A〜6B 含む）` と同じ配置値を使い、マーカー画像（`public/image-targets/*_cropped.*`）を
 原点に置いた板として表示します。座標系は 8th Wall の画像ターゲットに合わせ、
 画像中心が原点・画像の上方向が +Y・画像の正面が +Z、画像の長辺が 1 単位です。
 GLB 内アニメーションや加算合成（マーカー7）もそのまま動きます。
@@ -210,71 +210,38 @@ node .claude/skills/blender-orbit-glow/scripts/shot_preview.mjs . public/3dmodel
 秒速約220mは提供原稿の参考値で、実機の特定運転条件を検証した値ではありません。
 初期倍率0.3、自動回転なし。実機への重ね合わせは `?debug=true` またはメニューの「開発用プレビュー」で調整してください。
 
-### Marker5：V-44 バートル・逆回転の渦とトルク打ち消し
+### 5A・5B・6A・6B：V-44 / H-19 を「寄って体験する」2 か所ずつ
 
-`number_05` を認識してタップすると、
-V-44の説明用機体モデル、前後の逆回転ローター、ローター下へ渦を巻いて降りる光の下降気流を表示します。
-原稿の「AR4」はコンテンツ名として扱い、指定どおりMarker5に配置しています。
-機体側面の大きな左右の矢印でトルクの打ち消しを示します。上部の回転矢印はありません。
+現地調査で、ヘリ全体を画角に入れながらマーカーを認識させるのが難しいと分かったため、
+V-44 と H-19 は実機のローターに寄って見る AR に作り替えた（旧 `number_05` / `number_06` は廃止）。
+**機体の 3D モデルは出さず、実機の上に矢印エフェクトだけを重ねる。**
+マーカーは実機近くのスタンドに立てる想定で、エフェクトは既定でマーカーの上方に出る。
+位置・向き・倍率は現地で `?debug=true` の調整パネル（または開発用プレビュー）から合わせ、
+JSON を `src/config/content-transforms.json` に反映する（キーは `5a` `5b` `6a` `6b`）。
 
-モデルは 2 つの GLB に分かれています。
+| 表示番号 | ターゲット名 | コンテンツ ID | 内容 |
+|---|---|---|---|
+| 5A | `number_05a` | `5a` | V-44 前部ローター。赤の円弧矢印（上から見て左回り）、水色の下降気流、黄色のトルク矢印 |
+| 5B | `number_05b` | `5b` | V-44 後部ローター。青の円弧矢印（上から見て右回り）、水色の下降気流、トルク矢印（5A と逆向き） |
+| 6A | `number_06a` | `6a` | H-19 メインローター。青の円弧矢印、水色の下降気流、トルク矢印。＋インジケーター |
+| 6B | `number_06b` | `6b` | H-19 テールローター。垂直な回転面に赤の円弧矢印、太い赤の「テールローターの横押し」矢印（水平）。＋インジケーター |
 
-- `model5_v44_airflow.glb` … 機体・逆回転ローター・トルク矢印（クリップ `V44_CounterRotation_Loop_4s`）
-- `model5_v44_airflow_glow.glb` … 下降気流。`blender-orbit-glow` スキルの手法で、各ローターの左右に
-  らせん状の光の柱（1 本あたり主線 3・淡い線 3・極細 2、計 32 本）を置き、ローターと同じ向きに
-  2 回転／4 秒で回します。らせんはねじなので、回すと光が地面へ降りて見えます。
-  **色分け**は従来どおり前ローター＝青、後ローター＝ターコイズです。
-  クリップ `V44_Downwash_Glow_Loop_4s`。`Contents5.vue` ではこの entity にだけ `additive-glow` を付けます。
-
-機体全体の自動回転は無効にしています。非表示中は再生を停止します。
-画面下の解説は、トルクの相殺とテールローターが不要な仕組みを説明します。
-
-生成スクリプトは `__dev/output/glow_trails/`（`create_v44_airframe.py` と `create_v44_glow.py`、
-共通処理は `glow_trails.py`）。`__dev/output/v44_ar5/` は矢印入りの旧版で、現在は使いません。
-
-```bash
-/Applications/Blender.app/Contents/MacOS/Blender -b --python __dev/output/glow_trails/create_v44_airframe.py
-python3 __dev/output/glow_trails/finalize_airframe.py __dev/output/glow_trails/model5_v44_airframe.glb --clip V44_CounterRotation_Loop_4s --copy-to public/3dmodels/model5_v44_airflow.glb
-/Applications/Blender.app/Contents/MacOS/Blender -b --python __dev/output/glow_trails/create_v44_glow.py
-python3 .claude/skills/blender-orbit-glow/scripts/finalize_glb.py __dev/output/glow_trails/model5_v44_airflow_glow.glb --clip V44_Downwash_Glow_Loop_4s --copy-to public/3dmodels/
-```
-
-初期倍率は0.2。実機の寸法や流体解析を再現したモデルではありません。
-マーカーに対する位置・向き・倍率は `?debug=true` またはメニューの「開発用プレビュー」で調整してください。
-
-### Marker6（新設）：H-19 シコルスキー・テールローターの横押し
-
-`number_06` を認識してタップすると表示します。
-実際の展示写真を認識画像にする場合は、その写真からターゲットを再生成してください。
-
-H-19の模式的な機体、水平面内で回るメインローター、垂直面内で回るテールローターを表示します。
-気流は `blender-orbit-glow` スキルの手法による光の流線で、**色分け**は青＝メインローターの下降気流、
-赤＝テールローターが押し出す横向きの気流です。
-上部の青い円弧はメインローターと逆向きの機体反作用トルクを表します。
-尾部の大きな赤い矢印は機体が押される方向で、赤い気流と逆向きです。
-Blender座標で尾部位置+X、気流-Y、尾部反力+Y、反力トルク+Zとし、
-メインローター+Zによる機体反作用-Zを抑える関係です。
-
-モデルは 2 つの GLB に分かれています。
-
-- `model6_h19_antitorque.glb` … 機体・両ローター・トルク円弧・尾部反力矢印・ラベル（クリップ `H19_AntiTorque_Loop_4s`）
-- `model6_h19_airflow_glow.glb` … 気流。青は機体を囲んで広がりながら降りるらせん 26 本
-  （メインローターと同じ向きに 2 回転／4 秒）、赤はテールローターから -Y へ伸びる筒状のらせん 20 本
-  （テールローターと同じ向きに 4 回転／4 秒）。どちらも回すと光がローターから離れる向きに流れます。
-  クリップ `H19_Airflow_Glow_Loop_4s`。`Contents6.vue` ではこの entity にだけ `additive-glow` を付けます。
-
-初期倍率0.18、自動回転なし。配置調整・JSON出力も6番に対応しています。
-力・流速・形状は実測や流体解析ではなく説明用です。
-
-生成スクリプトは `__dev/output/glow_trails/`（`create_h19_airframe.py` と `create_h19_glow.py`）。
-`__dev/output/h19_ar6/` はリボン入りの旧版で、現在は使いません。
-
-```bash
-/Applications/Blender.app/Contents/MacOS/Blender -b --python __dev/output/glow_trails/create_h19_airframe.py
-python3 __dev/output/glow_trails/finalize_airframe.py __dev/output/glow_trails/model6_h19_airframe.glb --clip H19_AntiTorque_Loop_4s --copy-to public/3dmodels/model6_h19_antitorque.glb
-/Applications/Blender.app/Contents/MacOS/Blender -b --python __dev/output/glow_trails/create_h19_glow.py
-python3 .claude/skills/blender-orbit-glow/scripts/finalize_glb.py __dev/output/glow_trails/model6_h19_airflow_glow.glb --clip H19_Airflow_Glow_Loop_4s --copy-to public/3dmodels/
-```
+- エフェクト本体は A-Frame コンポーネント `rotor-effect`（`src/utils/aframeRotorEffect.ts`）が three.js のジオメトリで手続き的に作る
+  （GLB は使わない）。向き・形状の計算は `src/utils/rotorEffect.ts` に分離してあり、`src/__tests__/rotorEffect.spec.ts` で検証している。
+  パラメータは `spin`（`ccw`＝上から見て左回り / `cw`）、`color`、`radius`、`downwash`、`torque`（向きは spin の逆回りで決まる）、
+  `push`（`left` / `right`）、`face`（`horizontal` / `vertical`）、`discYaw`、`speed`、`torqueLabel`、`pushLabel`。
+  各 `pages/Contents5A.vue` ほかがパラメータを渡すだけ。「トルク」などの日本語ラベルはキャンバスに描いたテクスチャの板で出す。
+- 解説文は HTML オーバーレイ（`RotorExplanation.vue`。横向きモード対応）。文言は `ArContentExplanations.vue` に持つ。
+  指示書（`__dev/docs/20261202_所沢航空_AR.pdf`）の 5B は「前部のローター／機体の前側」と書かれているが、
+  後部ローターの説明なので誤記と判断し「後部のローター／機体の後ろ側」に直している。
+- H-19（6A・6B）には、機体を真上から見たインジケーター（`H19Indicator.vue`、HTML/SVG）を出す。
+  メインローターの回転（青）→ トルクで機体が振れる（緑）→ 反トルク（赤）で押し戻される、を CSS アニメーションで繰り返す。
+  6A はメインローターとトルク、6B はテールローターと反トルクを強調する。`prefers-reduced-motion` では止まる。
+  6A・6B の解説とインジケーターはタップ後に出る（5A・5B の解説は認識した時点で出る）。
+- 機体モデルが無いので、これらの表示中は HUD の「エフェクトのみ」切り替えを出さない。
+- 開発用プレビュー（/preview）でも HTML の解説・インジケーターが出る（調整パネルを開いている間は隠れるので、閉じて確認する）。
+- `public/3dmodels/` の旧 V-44 / H-19 の GLB（`model5_*` / `model6_*`）は今は使っていないが残してある。
+- 印刷用マーカー: `__dev/output/markers_5A_5B_6A_6B.pdf`（A4 に 1 枚ずつ）。
 
 ### Marker7（実験用・AR からは除外）：緑に発光する軌道の光跡エフェクト
 
