@@ -29,7 +29,7 @@ import {
 } from '@/utils/arPreview'
 import { MARKERS } from '@/utils/markers'
 import ArContentExplanations from '@/components/ArContentExplanations.vue'
-import { CONTENT_COMPONENTS, isEffectOnlyContent } from './contentComponents'
+import { CONTENT_COMPONENTS } from './contentComponents'
 
 provide(AR_PREVIEW_KEY, true)
 
@@ -165,7 +165,7 @@ function goBack() {
         マーカー画像
       </label>
 
-      <label v-if="!isEffectOnlyContent(selectedMarker.contentId)" class="preview__check">
+      <label class="preview__check">
         <input
           type="checkbox"
           :checked="arStore.effectsOnly"

@@ -123,3 +123,40 @@ export function phase(time: number, period: number, offset = 0): number {
 export function fadeEnvelope(p: number): number {
   return Math.sin(Math.PI * Math.min(1, Math.max(0, p)))
 }
+
+/** 回転矢印の円弧の半径がローター半径に占める割合。ブレード先端もここに揃える */
+export const ARC_RADIUS_RATIO = 0.82
+
+/**
+ * ブレード先端半径がエフェクトの radius に占める割合（= 1）。
+ * 現地では調整パネルで全体を実機のローターに合わせて拡大するため、ブレードは実寸の比率（翼弦/半径）のままにして
+ * 「先端 = ローター半径」を基準にする。回転矢印の円弧（ARC_RADIUS_RATIO）より外へ出てよい。
+ */
+export const BLADE_TIP_RADIUS_RATIO = 1
+
+/**
+ * ブレードの回転速度の既定値（度/秒）= 120rpm。
+ * 実機は毎分 200〜300 回転（1200〜1800 度/秒）だが、60fps でも 1 コマ 20〜30 度進み、30fps 以下では
+ * ブレード間隔（3 枚で 120 度）の半分を超えて止まって／逆回りに見える。そこで本体は 720 度/秒に抑え、
+ * 速さの印象は各ブレードの後ろに引く半透明の残像（扇形）で出す。
+ */
+export const BLADE_SPEED_DEG_PER_SEC = 720
+
+/** 1 コマで進めてよい上限をブレード間隔に対する割合で表す（0.25 = 間隔の 1/4 まで）。超えたら遅く回す */
+export const BLADE_MAX_STEP_FRACTION = 0.25
+
+/** ブレード枚数 → 1 コマの回転量の上限（度）。フレームレートが落ちてもストロボ状（止まって見える・逆回りに見える）にしない */
+export function bladeMaxStepDeg(bladeCount: number): number {
+  return (360 / Math.max(1, bladeCount)) * BLADE_MAX_STEP_FRACTION
+}
+
+/**
+ * ブレードモデル（回転軸が +Y）の 1 フレームぶんの Y 軸まわりの回転量（ラジアン）。
+ * three.js では +Y まわりの正の回転が「上から見て反時計回り」なので、ccw は正、cw は負。
+ * 垂直ローターは軸を回転面の法線（+Z 側）へ倒して置くため、法線側から見た向きも同じになる。
+ * maxStepDeg を渡すと 1 コマの回転量をその角度までに抑える（フレームが飛んでもストロボ状にならない）。
+ */
+export function bladeRotationStep(spin: Spin, speedDegPerSec: number, deltaMs: number, maxStepDeg = Infinity): number {
+  const deg = Math.min((speedDegPerSec * deltaMs) / 1000, maxStepDeg)
+  return spinSign(spin) * deg * (Math.PI / 180)
+}

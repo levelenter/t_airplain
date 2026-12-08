@@ -18,7 +18,7 @@ import { localize8thWallUi } from '@/utils/localize8thWallUi'
 import { AR_MARKERS } from '@/utils/markers'
 import { playFoundSound, playTapSound } from '@/utils/sound'
 import { configureImageTargets, stopXR8 } from '@/utils/xr8'
-import { CONTENT_COMPONENTS, isEffectOnlyContent } from './contentComponents'
+import { CONTENT_COMPONENTS } from './contentComponents'
 
 const HINT_TEXT = '番号マーカーを探してかざしてください'
 
@@ -185,7 +185,6 @@ function handleTap() {
       :active-label="arStore.activeMarker?.label ?? null"
       :active-title="arStore.activeMarker?.title ?? null"
       :effects-only="arStore.effectsOnly"
-      :show-effects-toggle="!isEffectOnlyContent(arStore.activeMarker?.contentId)"
       @toggle-effects-only="arStore.toggleEffectsOnly()"
       :hint-text="HINT_TEXT"
       :is-debug="isDebug"

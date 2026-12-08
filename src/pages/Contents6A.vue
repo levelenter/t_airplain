@@ -1,7 +1,9 @@
 <script setup lang="ts">
 // 6A: Marker6A: H-19 シコルスキー メインローター。青い回転円弧矢印、水色の下降気流、トルク方向の矢印（解説はインジケーターでも補う）。
-// 機体の 3D モデルは出さず、実機のローターの上に矢印エフェクトだけを重ねる（rotor-effect。aframeRotorEffect.ts）。
+// 回転するローター（RotorBlades。既存 GLB から取り出したブレードとハブ）に矢印エフェクト（rotor-effect。aframeRotorEffect.ts）を重ねる。
+// 「エフェクトのみ」切り替えでローターだけ隠す。
 import ArContent from '@/components/ArContent.vue'
+import RotorBlades from '@/components/RotorBlades.vue'
 import type { ContentTransform } from '@/utils/contentTransform'
 
 defineProps<{ markerName: string; active: boolean; transform: ContentTransform }>()
@@ -9,9 +11,11 @@ defineProps<{ markerName: string; active: boolean; transform: ContentTransform }
 
 <template>
   <ArContent :marker-name="markerName" :active="active" :transform="transform" label="">
-    <!-- 機体モデルが無いので「エフェクトのみ」切り替えは対象外（ArHudHeader 側でも出さない） -->
-    <a-entity
-      rotor-effect="spin: ccw; color: #1e88e5; downwash: true; torque: true; torqueLabel: トルク"
-    ></a-entity>
+    <template #default="{ airframeVisible }">
+      <RotorBlades model="rotor_h19_main" spin="ccw" :visible="airframeVisible" />
+      <a-entity
+        rotor-effect="spin: ccw; color: #1e88e5; downwash: true; torque: true; torqueLabel: トルク"
+      ></a-entity>
+    </template>
   </ArContent>
 </template>

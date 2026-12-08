@@ -6,7 +6,7 @@ import { AR_MARKERS, MARKERS, findMarkerByName } from '../utils/markers'
 import { CONTENT_IDS, defaultTransform, loadTransforms, toJson } from '../utils/contentTransform'
 import { useArStore } from '../stores/ar'
 import { useContentTransformStore } from '../stores/contentTransform'
-import { CONTENT_COMPONENTS, isEffectOnlyContent } from '../pages/contentComponents'
+import { CONTENT_COMPONENTS } from '../pages/contentComponents'
 
 const asset = (path: string) => resolve(process.cwd(), 'public', path)
 
@@ -49,12 +49,6 @@ describe('V-44 / H-19 を寄って体験する 2 か所ずつに分けたマー�
     }
     expect(Object.keys(CONTENT_COMPONENTS).sort()).toEqual([...CONTENT_IDS].sort())
     expect(MARKERS.map((m) => m.contentId)).toEqual([...CONTENT_IDS])
-  })
-
-  it('エフェクトのみ切り替えは 5A〜6B では対象外', () => {
-    for (const id of ['5a', '5b', '6a', '6b'] as const) expect(isEffectOnlyContent(id)).toBe(true)
-    for (const id of ['1', '2', '3', '4', '7'] as const) expect(isEffectOnlyContent(id)).toBe(false)
-    expect(isEffectOnlyContent(null)).toBe(false)
   })
 
   it('5A は認識→タップで表示でき、5B・6A には波及しない', () => {

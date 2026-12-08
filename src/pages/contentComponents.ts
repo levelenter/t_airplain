@@ -24,13 +24,3 @@ export const CONTENT_COMPONENTS = {
   '6b': Contents6B,
   '7': Contents7,
 } as const satisfies Record<ContentId, unknown>
-
-/**
- * 機体の 3D モデルを持たず、実機に重ねる矢印エフェクトだけのコンテンツ。
- * 「エフェクトのみ」切り替えは意味が無いので、これらの表示中は HUD に出さない。
- */
-export const EFFECT_ONLY_CONTENT_IDS: readonly ContentId[] = ['5a', '5b', '6a', '6b']
-
-export function isEffectOnlyContent(id: ContentId | null | undefined): boolean {
-  return !!id && EFFECT_ONLY_CONTENT_IDS.includes(id)
-}

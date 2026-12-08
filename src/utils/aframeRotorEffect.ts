@@ -16,7 +16,11 @@
  * 8frame 読み込み後、a-scene を生成する前に 1 度だけ registerRotorEffect() を呼ぶこと。
  */
 import {
+  ARC_RADIUS_RATIO,
+  BLADE_SPEED_DEG_PER_SEC,
   arcSpans,
+  bladeMaxStepDeg,
+  bladeRotationStep,
   arrowHead,
   downwashPath,
   fadeEnvelope,
@@ -125,6 +129,98 @@ export function registerRotorEffect(): void {
     return s
   }
 
+  /**
+   * ブレードの GLB（回転軸 +Y）を、エフェクトの回転矢印と同じ向きに回し、各ブレードの後ろに半透明の残像（扇形）を付ける。
+   * Y 軸まわりの回転だけを書き換える。ブレード枚数・向きは GLB の頂点（1 枚 4 頂点）から求める。
+   * +Y まわりの角 θ は、点 (x, z) に対し θ = atan2(-z, x)（正が上から見て反時計回り）。
+   */
+  aframe.registerComponent('rotor-spin', {
+    schema: {
+      spin: { type: 'string', default: 'ccw' },
+      speed: { type: 'number', default: BLADE_SPEED_DEG_PER_SEC },
+      /** 残像の長さ（度）。ブレード間隔より短くする */
+      fan: { type: 'number', default: 70 },
+      fanColor: { type: 'color', default: '#cfd6df' },
+      /** 残像の最も濃い所の不透明度 */
+      fanOpacity: { type: 'number', default: 0.4 },
+    },
+    init(this: any) {
+      this.bladeCount = 3
+      this.fanGroup = undefined
+      this.onLoaded = () => this.buildFan()
+      this.el.addEventListener('model-loaded', this.onLoaded)
+      if (this.el.getObject3D('mesh')) this.buildFan()
+    },
+    update(this: any, old: any) {
+      if (old && Object.keys(old).length && this.el.getObject3D('mesh')) this.buildFan()
+    },
+    remove(this: any) {
+      this.el.removeEventListener('model-loaded', this.onLoaded)
+      this.disposeFan()
+    },
+    disposeFan(this: any) {
+      if (!this.fanGroup) return
+      this.fanGroup.parent?.remove(this.fanGroup)
+      this.fanGroup.traverse((o: Obj) => {
+        o.geometry?.dispose?.()
+        o.material?.dispose?.()
+      })
+      this.fanGroup = undefined
+    },
+    buildFan(this: any) {
+      this.disposeFan()
+      const root = this.el.getObject3D('mesh')
+      if (!root) return
+      let blade: Obj
+      root.traverse((o: Obj) => {
+        if (o.isMesh && !/hub/i.test(o.name)) blade = o
+      })
+      const pos = blade?.geometry?.attributes?.position
+      if (!pos) return
+      const count = Math.max(1, Math.floor(pos.count / 4))
+      this.bladeCount = count
+      const spin: Spin = this.data.spin === 'cw' ? 'cw' : 'ccw'
+      const group = new THREE.Group()
+      const slices = 10
+      const length = (this.data.fan * Math.PI) / 180
+      const step = length / slices
+      for (let b = 0; b < count; b++) {
+        let sx = 0
+        let sz = 0
+        for (let k = 0; k < 4; k++) {
+          sx += pos.getX(b * 4 + k)
+          sz += pos.getZ(b * 4 + k)
+        }
+        const theta = Math.atan2(-sz, sx)
+        for (let i = 0; i < slices; i++) {
+          // ccw は角が増える向きに回るので、残像は角の小さい側（後ろ）へ。cw は逆
+          const start = spin === 'ccw' ? theta - (i + 1) * step : theta + i * step
+          const opacity = this.data.fanOpacity * Math.pow(1 - i / slices, 1.6)
+          const mesh = new THREE.Mesh(
+            new THREE.RingGeometry(0.1, 1, 6, 1, start, step * 1.02),
+            new THREE.MeshBasicMaterial({
+              color: this.data.fanColor,
+              transparent: true,
+              opacity,
+              side: THREE.DoubleSide,
+              depthWrite: false,
+            }),
+          )
+          mesh.rotation.x = -Math.PI / 2 // 面内の角 α → +Y まわりの角 α
+          mesh.position.y = -0.004
+          group.add(mesh)
+        }
+      }
+      this.fanGroup = group
+      root.add(group)
+    },
+    tick(this: any, _time: number, delta: number) {
+      if (!Number.isFinite(delta) || delta <= 0) return
+      const spin: Spin = this.data.spin === 'cw' ? 'cw' : 'ccw'
+      this.el.object3D.rotation.y += bladeRotationStep(spin, this.data.speed, delta, bladeMaxStepDeg(this.bladeCount))
+    },
+  })
+
   aframe.registerComponent('rotor-effect', {
     schema: {
       /** 回転方向。法線側（水平ローターなら真上）から見た向き */
@@ -211,7 +307,7 @@ export function registerRotorEffect(): void {
       this.spinGroup = spinGroup
       face.add(spinGroup)
       const tube = R * 0.07
-      const arcRadius = R * 0.82
+      const arcRadius = R * ARC_RADIUS_RATIO
       for (const span of arcSpans(2, (Math.PI * 2) / 3, Math.PI * 0.15)) {
         const arc = new THREE.Mesh(
           new THREE.TorusGeometry(arcRadius, tube, 10, 32, span.end - span.start),

@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
 import ArContentExplanations from '../components/ArContentExplanations.vue'
@@ -59,10 +61,37 @@ describe('Contents5A〜6B のエフェクト指定', () => {
       .find('[rotor-effect]')
       .attributes('rotor-effect')!
 
-  it('機体の GLB は読み込まず rotor-effect だけを置く', () => {
-    const w = mount(Contents5A, { props: { markerName: 'number_05a', active: true, transform: defaultTransform('5a') } })
-    expect(w.find('[gltf-model]').exists()).toBe(false)
-    expect(w.find('[rotor-effect]').exists()).toBe(true)
+  const mountPage = (component: typeof Contents5A, marker: string) =>
+    mount(component, { props: { markerName: marker, active: true, transform: defaultTransform('5a') } })
+
+  it.each([
+    [Contents5A, 'number_05a', 'rotor_v44_front', 'ccw'],
+    [Contents5B, 'number_05b', 'rotor_v44_rear', 'cw'],
+    [Contents6A, 'number_06a', 'rotor_h19_main', 'ccw'],
+    [Contents6B, 'number_06b', 'rotor_h19_tail', 'ccw'],
+  ] as const)('%#: ローターの GLB を rotor-effect と同じ回転方向で重ねる', (component, marker, model, spin) => {
+    const w = mountPage(component, marker)
+    expect(w.find('[gltf-model]').attributes('gltf-model')).toContain(`3dmodels/${model}.glb`)
+    expect(existsSync(resolve(process.cwd(), `public/3dmodels/${model}.glb`))).toBe(true)
+    expect(w.find('[rotor-spin]').attributes('rotor-spin')).toContain(`spin: ${spin}`)
+    expect(w.find('[rotor-effect]').attributes('rotor-effect')).toContain(`spin: ${spin}`)
+  })
+
+  it('6B のローターは rotor-effect と同じ垂直面（軸を +Z へ倒し discYaw 60 で回す）', () => {
+    const w = mountPage(Contents6B, 'number_06b')
+    expect(w.find('[rotor-effect]').attributes('rotor-effect')).toContain('face: vertical')
+    const outer = w.find('[gltf-model]').element.parentElement!.parentElement!
+    expect(outer.getAttribute('rotation')).toBe('0 60 0')
+    expect(outer.firstElementChild!.getAttribute('rotation')).toBe('90 0 0')
+  })
+
+  it('水平ローターは倒さず、ブレードは「エフェクトのみ」でない間は表示される', () => {
+    const w = mountPage(Contents5A, 'number_05a')
+    const outer = w.find('[gltf-model]').element.parentElement!.parentElement!
+    expect(outer.getAttribute('rotation')).toBe('0 0 0')
+    expect(outer.getAttribute('visible')).toBe('true')
+    // 先端半径 = エフェクトの radius（1）。円弧（0.82）に縮めない
+    expect(outer.firstElementChild!.getAttribute('scale')).toBe('1 1 1')
   })
 
   it('5A は赤・左回り、5B は青・右回り。どちらも下降気流とトルクを持つ', () => {
